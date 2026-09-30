@@ -1,6 +1,6 @@
 import Logo from './Logo.jsx'
 
-export default function Header({ onJoin }) {
+export default function Header({ onLogin }) {
   return (
     <header className="bg-white border-bottom py-3 sticky-top">
       <div className="container d-flex justify-content-between align-items-center">
@@ -13,7 +13,7 @@ export default function Header({ onJoin }) {
           <a href="#faq" className="text-secondary text-decoration-none">FAQ</a>
         </nav>
 
-        <button className="btn btn-dark" onClick={onJoin}>Join the waitlist</button>
+        <button className="btn btn-dark" onClick={onLogin}>Log in</button>
       </div>
     </header>
   )

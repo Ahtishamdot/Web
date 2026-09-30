@@ -11,16 +11,20 @@ import GetStarted from './components/GetStarted.jsx'
 import FAQ from './components/FAQ.jsx'
 import BottomCTA from './components/BottomCTA.jsx'
 import Footer from './components/Footer.jsx'
+import LoginModal from './components/LoginModal.jsx'
 import WaitlistModal from './components/WaitlistModal.jsx'
 
 export default function App() {
   const [modalOpen, setModalOpen] = useState(false)
   const openModal = useCallback(() => setModalOpen(true), [])
   const closeModal = useCallback(() => setModalOpen(false), [])
+  const [loginOpen, setLoginOpen] = useState(false)
+  const openLogin = useCallback(() => setLoginOpen(true), [])
+  const closeLogin = useCallback(() => setLoginOpen(false), [])
 
   return (
     <div className="bg-light text-dark">
-      <Header onJoin={openModal} />
+      <Header onLogin={openLogin} />
       <Hero onJoin={openModal} />
       <Problem />
       <HowItWorks />
@@ -32,6 +36,7 @@ export default function App() {
       <FAQ />
       <BottomCTA onJoin={openModal} />
       <Footer />
+      <LoginModal open={loginOpen} onClose={closeLogin} />
       <WaitlistModal open={modalOpen} onClose={closeModal} />
     </div>
   )
