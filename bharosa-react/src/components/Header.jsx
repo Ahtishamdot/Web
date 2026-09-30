@@ -9,6 +9,7 @@ export default function Header({ onJoin }) {
         <nav className="d-none d-md-flex gap-4">
           <a href="#how" className="text-secondary text-decoration-none">How it works</a>
           <a href="#categories" className="text-secondary text-decoration-none">Categories</a>
+          <a href="#get-started" className="text-secondary text-decoration-none">Get started</a>
           <a href="#faq" className="text-secondary text-decoration-none">FAQ</a>
         </nav>
 

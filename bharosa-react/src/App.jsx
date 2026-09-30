@@ -7,6 +7,7 @@ import Categories from './components/Categories.jsx'
 import Safety from './components/Safety.jsx'
 import BothSides from './components/BothSides.jsx'
 import Testimonials from './components/Testimonials.jsx'
+import GetStarted from './components/GetStarted.jsx'
 import FAQ from './components/FAQ.jsx'
 import BottomCTA from './components/BottomCTA.jsx'
 import Footer from './components/Footer.jsx'
@@ -27,6 +28,7 @@ export default function App() {
       <Safety />
       <BothSides />
       <Testimonials />
+      <GetStarted />
       <FAQ />
       <BottomCTA onJoin={openModal} />
       <Footer />
