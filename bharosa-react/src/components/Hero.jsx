@@ -1,4 +1,4 @@
-export default function Hero({ onJoin }) {
+export default function Hero() {
   return (
     <section className="py-5">
       <div className="container">
@@ -12,8 +12,8 @@ export default function Hero({ onJoin }) {
             </p>
 
             <div className="d-flex gap-3 mb-3">
-              <button className="btn btn-warning px-4 py-2" onClick={onJoin}>Find verified help</button>
-              <button className="btn btn-outline-dark px-4 py-2" onClick={onJoin}>List your services</button>
+              <a href="#customer" className="btn btn-warning px-4 py-2">Find verified help</a>
+              <a href="#provider" className="btn btn-outline-dark px-4 py-2">List your services</a>
             </div>
             <p className="small text-secondary">CNIC-checked profiles · Reviews from real households</p>
           </div>

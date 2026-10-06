@@ -1,21 +1,19 @@
-# Bharosa landing page (React + Vite)
+# Bharosa (React + Vite)
 
-## Run
-```bash
+Landing page plus demo CRUD forms and view tables for the three stakeholders.
+No login and no backend: forms do nothing on submit and tables hold dummy rows.
+
+```
 npm install
-npm run dev      # http://localhost:5501
+npm run dev
 ```
 
-## Build
-```bash
-npm run build    # output in dist/
-npm run preview
-```
+## Stakeholders
+| Stakeholder      | Create        | Update          | Delete          | View table      |
+|------------------|---------------|-----------------|-----------------|-----------------|
+| Customer         | PostTask      | UpdateTask      | CancelTask      | MyTasksTable    |
+| Service provider | AddService    | EditService     | RemoveService   | MyServicesTable |
+| Admin            | AddCategory   | EditProviderStatus | RemoveUser   | UsersTable      |
 
-Content (categories, FAQs, testimonials, etc.) lives in `src/data.js`.
-The waitlist form submit handler is in `src/components/WaitlistModal.jsx` — hook up your backend there.
-
-## Stakeholder forms
-`src/formsConfig.js` defines 3 stakeholders × 3 forms (Households, Service providers, Admin).
-Add or edit fields there — `DynamicForm.jsx` renders them. Submissions currently log to the console;
-replace the `TODO` in `DynamicForm.jsx` with your API call.
+Forms live in `src/forms/`, tables in `src/tables/`. Every one is imported in `src/App.jsx`;
+comment out any `<Component />` line there to hide it.

@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 
 const ROLES = [
   {
-    id: 'households',
+    id: 'customer',
     icon: '🏠',
-    label: 'Household',
+    label: 'Customer',
     blurb: 'Post tasks, check workers and leave reviews.',
     idLabel: 'Phone or email',
     idType: 'text',
@@ -30,9 +30,8 @@ const ROLES = [
   },
 ]
 
-export default function LoginModal({ open, onClose }) {
+export default function LoginModal({ open, onClose, onLogin }) {
   const [roleId, setRoleId] = useState(null)
-  const [signedIn, setSignedIn] = useState(false)
 
   const role = ROLES.find((r) => r.id === roleId)
 
@@ -40,7 +39,6 @@ export default function LoginModal({ open, onClose }) {
   useEffect(() => {
     if (open) {
       setRoleId(null)
-      setSignedIn(false)
     }
   }, [open])
 
@@ -62,7 +60,8 @@ export default function LoginModal({ open, onClose }) {
     const fd = new FormData(e.currentTarget)
     // TODO: call your auth API here with { role: roleId, identifier, password }
     console.log('Login attempt:', { role: roleId, identifier: fd.get('identifier') })
-    setSignedIn(true)
+    onLogin(roleId) // demo: any credentials work
+    onClose()
   }
 
   return (
@@ -78,7 +77,7 @@ export default function LoginModal({ open, onClose }) {
         <div className="modal-dialog modal-dialog-centered">
           <div className="modal-content p-3">
             <div className="modal-header border-0 pb-0">
-              {role && !signedIn && (
+              {role && (
                 <button type="button" className="btn btn-sm btn-link text-secondary text-decoration-none" onClick={() => setRoleId(null)}>
                   ← Back
                 </button>
@@ -112,7 +111,7 @@ export default function LoginModal({ open, onClose }) {
               )}
 
               {/* Step 2: credentials */}
-              {role && !signedIn && (
+              {role && (
                 <form onSubmit={handleSubmit}>
                   <div className="text-center mb-4">
                     <div className="fs-1">{role.icon}</div>
@@ -140,22 +139,10 @@ export default function LoginModal({ open, onClose }) {
 
                   <div className="d-flex justify-content-between small mt-3">
                     <a href="#" className="text-secondary" onClick={(e) => e.preventDefault()}>Forgot password?</a>
-                    {role.id !== 'admin' && (
-                      <a href="#get-started" className="text-secondary" onClick={onClose}>New here? Get started</a>
-                    )}
                   </div>
                 </form>
               )}
 
-              {/* Step 3: placeholder confirmation until real auth is connected */}
-              {role && signedIn && (
-                <div className="text-center py-3">
-                  <div className="alert alert-success">
-                    Signed in as {role.label} (demo). Connect your auth backend in <code>LoginModal.jsx</code>.
-                  </div>
-                  <button className="btn btn-dark" onClick={onClose}>Close</button>
-                </div>
-              )}
             </div>
           </div>
         </div>
