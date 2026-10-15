@@ -3,7 +3,7 @@
 The project has **two separate folders**:
 
 - `frontend/`: React + Vite + React Router landing page, login popup and role dashboards.
-- `backend/`: dependency-free Node.js demo API which validates all nine form submissions.
+- `backend/`: Node.js demo API using Zod for validation of all nine form submissions.
 
 ## Run locally (Node.js 18+)
 
@@ -11,6 +11,7 @@ The project has **two separate folders**:
 
 ```bash
 cd backend
+npm install
 npm start
 ```
 
@@ -43,7 +44,16 @@ The original URLs, homepage, Bootstrap style, and existing sample tables are pre
 
 ## Form validation
 
-Every form has a named schema in `frontend/src/validation/schemas.js`, mirrored in `backend/src/schemas.js`, validating **string**, **integer**, **enum**, and **boolean** fields. Invalid input shows field errors, and the backend independently rejects invalid requests.
+Every form uses **Zod (`zod`)** + **React Hook Form (`react-hook-form`)** + **`@hookform/resolvers/zod`**. The frontend `frontend/src/validation/schemas.js` and backend `backend/src/schemas.js` contain identical Zod schemas; backend tests check they remain in sync. The login role selector also uses its own Zod schema in `frontend/src/auth/loginSchema.js`.
+
+- `z.string().trim().min().max()` for names, descriptions, and notes.
+- `z.number().int().safe().min().max()` for IDs, budgets and prices, with strict digit-string conversion for browser inputs.
+- `z.enum(...)` for categories, cities, statuses, reasons and availability.
+- `z.boolean().refine(...)` for mandatory confirmation checkboxes.
+- `z.object(...).strict()` rejects unknown fields.
+- Zod's `safeParse` returns typed, trimmed data. Invalid fields display messages on blur/submission; the API validates independently and returns per-field errors.
+
+Install npm dependencies in **both** `frontend/` and `backend/` before running. A valid submission is acknowledged, but is *not saved*.
 
 Check backend with:
 
@@ -52,9 +62,18 @@ cd backend
 npm test
 ```
 
+You can also run `npm test` from the `frontend/` folder after installing its dependencies.
+
 ## Demo limitations — important
 
 - The login popup is a **role selector for the demo**, not identity verification: there are **no passwords, account database, tokens or secure sessions**.
 - Client-side route hiding **does not constitute access control**. The demo API is not authenticated and should **not be deployed publicly** for real account or admin use.
 - Accepted forms return a confirmation but **do not change any database**. The tables still show sample data, not newly submitted records.
 - To ship a production app, use a real authentication provider, server-authorized roles, persistent database, and ownership checks.
+
+## Dependencies
+
+- Frontend: `zod@^3.24.2`, `react-hook-form@^7.54.2`, `@hookform/resolvers@^3.10.0` plus the original React/Vite/Bootstrap libraries.
+- Backend: `zod@^3.24.2`.
+
+`npm install` generates up-to-date lockfiles (`package-lock.json`) for each folder; an outdated frontend lockfile from before Zod was intentionally removed. To install from a fresh clone, run `npm install` in both folders.

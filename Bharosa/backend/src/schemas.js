@@ -1,5 +1,6 @@
-// Shared contract mirrored in backend/src/schemas.js.
-// String, integer, enum and boolean rules are validated in both layers.
+// Keep this file identical in frontend/src/validation and backend/src.
+// Zod is the source of truth for runtime types, constraints and error messages.
+import { z } from 'zod' 
 const categories = ['Maids & cleaners', 'Electricians', 'Plumbers', 'Tutors', 'Cooks', 'Drivers']
 const availability = ['Weekdays', 'Weekends', 'Every day']
 const reasonsTask = ['Found someone else', 'No longer needed', 'Posted by mistake', 'Other']
@@ -92,37 +93,66 @@ export const FORM_SCHEMAS = {
   },
 }
 
-export function validateForm(action, payload) {
-  const schema = FORM_SCHEMAS[action]
-  if (!schema) return { valid: false, data: null, errors: { form: 'Unknown form.' } }
-  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-    return { valid: false, data: null, errors: { form: 'Expected an object.' } }
+
+// Strict, reusable Zod schemas. Numeric browser fields are converted only from
+// non-empty digit strings; the validated values are real numbers in JSON.
+export function fieldToZod(field) {
+  if (field.type === 'string') {
+    return z.string({ required_error: `${field.label} is required.`, invalid_type_error: `${field.label} must be text.` })
+      .trim()
+      .min(field.min, `${field.label} must be at least ${field.min} characters.`)
+      .max(field.max, `${field.label} must be at most ${field.max} characters.`)
   }
+  if (field.type === 'integer') {
+    return z.preprocess(
+      (input) => typeof input === 'string' && /^\d+$/.test(input) ? Number(input) : input,
+      z.number({ required_error: `${field.label} is required.`, invalid_type_error: `${field.label} must be a whole number.` })
+        .int(`${field.label} must be a whole number.`)
+        .safe(`${field.label} must be a safe integer.`)
+        .min(field.min, `${field.label} must be at least ${field.min}.`)
+        .max(field.max, `${field.label} must be at most ${field.max}.`),
+    )
+  }
+  if (field.type === 'enum') {
+    return z.enum(field.options, {
+      required_error: `Choose a valid ${field.label.toLowerCase()}.`,
+      invalid_type_error: `Choose a valid ${field.label.toLowerCase()}.`,
+    })
+  }
+  if (field.type === 'boolean') {
+    const rule = z.boolean({ required_error: 'Please confirm before continuing.', invalid_type_error: 'Please confirm before continuing.' })
+    return field.mustBeTrue ? rule.refine((checked) => checked, 'Please confirm before continuing.') : rule
+  }
+  throw new Error(`Unknown field type: ${field.type}`)
+}
+
+export const ZOD_SCHEMAS = Object.fromEntries(
+  Object.entries(FORM_SCHEMAS).map(([action, form]) => [
+    action,
+    z.object(Object.fromEntries(
+      Object.entries(form.fields).map(([name, field]) => [name, fieldToZod(field)]),
+    )).strict(),
+  ]),
+)
+
+// Convert Zod issues to field-specific messages for the API and UI.
+export function getFieldErrors(error) {
   const errors = {}
-  const data = {}
-  for (const key of Object.keys(payload)) {
-    if (!Object.hasOwn(schema.fields, key)) errors[key] = 'Unexpected field.'
-  }
-  for (const [name, field] of Object.entries(schema.fields)) {
-    let value = payload[name]
-    if (field.type === 'string') {
-      if (typeof value !== 'string') { errors[name] = `${field.label} must be text.`; continue }
-      value = value.trim()
-      const length = [...value].length
-      if (length < field.min || length > field.max) errors[name] = `${field.label} must be ${field.min}–${field.max} characters.`
-      else data[name] = value
-    } else if (field.type === 'integer') {
-      // Convert browser number input strings, but reject blanks, decimals, exponent notation and NaN.
-      if (typeof value === 'string' && /^\d+$/.test(value)) value = Number(value)
-      if (!Number.isSafeInteger(value) || value < field.min || value > field.max) errors[name] = `${field.label} must be a whole number between ${field.min} and ${field.max}.`
-      else data[name] = value
-    } else if (field.type === 'enum') {
-      if (typeof value !== 'string' || !field.options.includes(value)) errors[name] = `Choose a valid ${field.label.toLowerCase()}.`
-      else data[name] = value
-    } else if (field.type === 'boolean') {
-      if (typeof value !== 'boolean' || (field.mustBeTrue && !value)) errors[name] = 'Please confirm before continuing.'
-      else data[name] = value
+  for (const issue of error.issues) {
+    if (issue.code === 'unrecognized_keys') {
+      for (const key of issue.keys) errors[key] = 'Unexpected field.'
+      continue
     }
+    const name = issue.path[0] ?? 'form'
+    if (!errors[name]) errors[name] = issue.message
   }
-  return { valid: Object.keys(errors).length === 0, errors, data: Object.keys(errors).length === 0 ? data : null }
+  return errors
+}
+
+export function validateForm(action, payload) {
+  const schema = ZOD_SCHEMAS[action]
+  if (!schema) return { valid: false, data: null, errors: { form: 'Unknown form.' } }
+  const result = schema.safeParse(payload)
+  if (!result.success) return { valid: false, data: null, errors: getFieldErrors(result.error) }
+  return { valid: true, errors: {}, data: result.data }
 }

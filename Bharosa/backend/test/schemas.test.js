@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FORM_SCHEMAS, validateForm } from '../src/schemas.js'
+import { FORM_SCHEMAS, ZOD_SCHEMAS, validateForm } from '../src/schemas.js'
 
 const values = {
   string: 'A suitable description for testing',
@@ -38,4 +38,34 @@ test('integer values from browser input convert only from digit strings', () => 
   for (const taskId of ['1.5', '-1', '1e2', '0', 'Infinity', 0, 1.2]) {
     assert.equal(validateForm('cancelTask', {...base, taskId}).valid, false)
   }
+})
+
+test('Zod schemas generate expected typed outputs for all nine forms', () => {
+  assert.equal(Object.keys(ZOD_SCHEMAS).length, 9)
+  const validation = ZOD_SCHEMAS.addService.safeParse({
+    name: '  Electrical repair  ', category: 'Electricians', price: '2500',
+    availability: 'Weekdays', description: '  Experienced electrician available.  ',
+  })
+  assert.equal(validation.success, true)
+  assert.equal(validation.data.price, 2500)
+  assert.equal(typeof validation.data.price, 'number')
+  assert.equal(validation.data.name, 'Electrical repair')
+  assert.equal(validation.data.description, 'Experienced electrician available.')
+})
+
+test('Zod errors use field paths, enforce strict shapes and booleans', () => {
+  const result = ZOD_SCHEMAS.removeUser.safeParse({userId: '', reason: 'Other', confirm: 'true', isAdmin: true})
+  assert.equal(result.success, false)
+  const errors = validateForm('removeUser', {userId: '', reason: 'Other', confirm: 'true', isAdmin: true}).errors
+  assert.ok(errors.userId)
+  assert.ok(errors.confirm)
+  assert.equal(errors.isAdmin, 'Unexpected field.')
+})
+
+test('numeric validation rejects unsafe and malformed values', () => {
+  const valid = {taskId: 101, reason: 'Other', confirm: true}
+  for (const invalid of ['1.5', '1e3', ' 2 ', '0', '-1', 1.1, Number.MAX_SAFE_INTEGER + 1, null, '', false]) {
+    assert.equal(validateForm('cancelTask', {...valid, taskId: invalid}).valid, false, String(invalid))
+  }
+  assert.equal(validateForm('cancelTask', {...valid, taskId: '101'}).data.taskId, 101)
 })

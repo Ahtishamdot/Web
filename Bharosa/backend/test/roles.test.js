@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ROLE_LABELS, ROLE_PAGES, ROUTE_ROLES } from '../../frontend/src/auth/roles.js'
 import { FORM_SCHEMAS } from '../src/schemas.js'
-import { FORM_SCHEMAS as CLIENT_SCHEMAS } from '../../frontend/src/validation/schemas.js'
+import { readFileSync } from 'node:fs'
 
 const actionPaths = {
   postTask: '/forms/post-task', updateTask: '/forms/update-task', cancelTask: '/forms/cancel-task',
@@ -22,7 +22,11 @@ test('each role has exactly three forms and its own table, with no overlap', () 
 })
 
 test('frontend/backend field schemas match, including types and options', () => {
-  assert.deepEqual(FORM_SCHEMAS, CLIENT_SCHEMAS)
+  assert.equal(
+    readFileSync(new URL('../src/schemas.js', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../frontend/src/validation/schemas.js', import.meta.url), 'utf8'),
+    'Frontend/backend Zod definitions must stay identical',
+  )
   for (const [action, schema] of Object.entries(FORM_SCHEMAS)) {
     assert.equal(ROUTE_ROLES[actionPaths[action]], schema.role)
   }

@@ -1,7 +1,10 @@
 # Bharosa frontend
 
-Run `npm install` then `npm run dev` to start the React/Vite website.
+React, React Router and Vite. All nine forms use Zod validation with React Hook Form and @hookform/resolvers/zod. Role selection uses a Zod enum.
 
-The site includes a **demo login popup** for Admin, Customer and Seller; each role has a dashboard with its own 3 validated forms and 1 sample table. The backend (in `../backend`) should be started separately using `npm start` to accept demo form submissions.
+```bash
+npm install
+npm run dev
+```
 
-See `../README.md` for setup, routing, validation, and security limitations.
+Also start the backend with `cd ../backend && npm install && npm start` in another terminal.
