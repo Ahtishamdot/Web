@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 export default function Hero() {
   return (
     <section className="py-5">
@@ -12,8 +14,8 @@ export default function Hero() {
             </p>
 
             <div className="d-flex gap-3 mb-3">
-              <a href="#customer" className="btn btn-warning px-4 py-2">Find verified help</a>
-              <a href="#provider" className="btn btn-outline-dark px-4 py-2">List your services</a>
+              <Link to="/forms/post-task" className="btn btn-warning px-4 py-2">Find verified help</Link>
+              <Link to="/forms/add-service" className="btn btn-outline-dark px-4 py-2">List your services</Link>
             </div>
             <p className="small text-secondary">CNIC-checked profiles · Reviews from real households</p>
           </div>

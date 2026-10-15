@@ -1,5 +1,5 @@
-import ValidatedForm from './ValidatedForm.jsx'
+import FormPage from './FormPage.jsx'
 
 export default function RemoveService() {
-  return <ValidatedForm formName="removeService" />
+  return <FormPage action="removeService" />
 }

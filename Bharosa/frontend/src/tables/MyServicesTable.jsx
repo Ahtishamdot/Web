@@ -1,21 +1,51 @@
-import useApiItems from '../hooks/useApiItems.js'
-
-export default function MyServicesTable() {
-  const { items, loading, error } = useApiItems('/api/services')
+function MyServicesTable() {
   return (
-    <div className="py-4"><div className="container"><div className="card border-0 shadow-sm p-4">
-      <span className="form-badge">Service provider</span>
-      <h2 className="h3 fw-bold mb-3">My services</h2>
-      {error && <div className="alert alert-warning" role="status">{error}</div>}
-      <div className="table-responsive"><table className="table table-hover align-middle mb-0">
-        <thead><tr><th>Service ID</th><th>Service</th><th>Category</th><th>Price (Rs)</th><th>Availability</th></tr></thead>
-        <tbody>{items.map(service => <tr key={service.id}>
-          <td>{service.id}</td><td>{service.name}</td><td>{service.category}</td>
-          <td>{service.price.toLocaleString('en-PK')}</td><td>{service.availability}</td>
-        </tr>)}</tbody>
-      </table></div>
-      {!loading && !error && items.length === 0 && <p className="text-secondary mt-3 mb-0">No services yet.</p>}
-      {loading && <p className="text-secondary mt-3 mb-0">Loading services...</p>}
-    </div></div></div>
-  )
+    <div className="py-4">
+      <div className="container">
+        <div className="card border-0 shadow-sm p-4">
+          <span className="form-badge">Service provider</span>
+          <h2 className="h3 fw-bold mb-3">My services</h2>
+
+          <div className="table-responsive">
+            <table className="table table-hover align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Service ID</th>
+                  <th>Service</th>
+                  <th>Category</th>
+                  <th>Price (Rs)</th>
+                  <th>Availability</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>201</td>
+                  <td>Electrical wiring repair</td>
+                  <td>Electricians</td>
+                  <td>2,000</td>
+                  <td>Weekdays</td>
+                </tr>
+                <tr>
+                  <td>202</td>
+                  <td>Fan installation</td>
+                  <td>Electricians</td>
+                  <td>800</td>
+                  <td>Every day</td>
+                </tr>
+                <tr>
+                  <td>203</td>
+                  <td>Full house rewiring</td>
+                  <td>Electricians</td>
+                  <td>25,000</td>
+                  <td>Weekends</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
+
+export default MyServicesTable;

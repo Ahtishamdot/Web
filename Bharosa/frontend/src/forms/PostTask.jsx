@@ -1,5 +1,5 @@
-import ValidatedForm from './ValidatedForm.jsx'
+import FormPage from './FormPage.jsx'
 
 export default function PostTask() {
-  return <ValidatedForm formName="postTask" />
+  return <FormPage action="postTask" />
 }

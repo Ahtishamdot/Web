@@ -1,5 +1,5 @@
-import ValidatedForm from './ValidatedForm.jsx'
+import FormPage from './FormPage.jsx'
 
 export default function RemoveUser() {
-  return <ValidatedForm formName="removeUser" />
+  return <FormPage action="removeUser" />
 }

@@ -1,5 +1,5 @@
-import ValidatedForm from './ValidatedForm.jsx'
+import FormPage from './FormPage.jsx'
 
 export default function CancelTask() {
-  return <ValidatedForm formName="cancelTask" />
+  return <FormPage action="cancelTask" />
 }

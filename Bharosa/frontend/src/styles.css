@@ -12,3 +12,45 @@
   padding: 4px 10px;
   margin-bottom: 14px;
 }
+
+/* Forms dropdown menu in the header */
+.forms-menu {
+  width: min(720px, calc(100vw - 2rem));
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+  z-index: 1030;
+}
+
+/* Keep in-page anchors (/#faq etc.) from hiding under the sticky header */
+html {
+  scroll-padding-top: 80px;
+}
+
+/* Role login dialog */
+.login-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(19, 27, 36, 0.63);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+.login-dialog { width: min(100%, 490px); max-height: calc(100vh - 2rem); overflow-y: auto; border-radius: 1rem; }
+.role-choice {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border: 1px solid #d9dce1;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.role-choice.selected { border-color: #d49a00; background: #fff8e2; }
+.role-choice:focus-within { outline: 2px solid #be8500; outline-offset: 2px; }
+.stakeholder-menu { width: min(265px, calc(100vw - 2rem)); z-index: 1100; }
+.dashboard-tile { transition: transform .15s ease, box-shadow .15s ease; }
+.dashboard-tile:hover { transform: translateY(-3px); box-shadow: 0 .35rem 1rem rgba(0,0,0,.13) !important; }
+.input-error { font-size: .85rem; color: #b42318; margin-top: .25rem; }

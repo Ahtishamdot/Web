@@ -1,5 +1,5 @@
-import ValidatedForm from './ValidatedForm.jsx'
+import FormPage from './FormPage.jsx'
 
 export default function AddService() {
-  return <ValidatedForm formName="addService" />
+  return <FormPage action="addService" />
 }

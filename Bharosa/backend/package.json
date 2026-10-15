@@ -1,12 +1,12 @@
 {
-  "name": "bharosa-backend",
-  "private": true,
+  "name": "bharosa-demo-api",
   "version": "1.1.0",
+  "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/server.js",
     "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
     "test": "node --test"
   },
-  "engines": { "node": ">=20" }
+  "engines": { "node": ">=18" }
 }

@@ -1,5 +1,5 @@
-import ValidatedForm from './ValidatedForm.jsx'
+import FormPage from './FormPage.jsx'
 
 export default function EditService() {
-  return <ValidatedForm formName="editService" />
+  return <FormPage action="editService" />
 }

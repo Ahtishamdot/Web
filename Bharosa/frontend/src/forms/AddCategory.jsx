@@ -1,5 +1,5 @@
-import ValidatedForm from './ValidatedForm.jsx'
+import FormPage from './FormPage.jsx'
 
 export default function AddCategory() {
-  return <ValidatedForm formName="addCategory" />
+  return <FormPage action="addCategory" />
 }

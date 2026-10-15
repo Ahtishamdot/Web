@@ -1,5 +1,5 @@
-import ValidatedForm from './ValidatedForm.jsx'
+import FormPage from './FormPage.jsx'
 
 export default function EditProviderStatus() {
-  return <ValidatedForm formName="editProviderStatus" />
+  return <FormPage action="editProviderStatus" />
 }
