@@ -43,26 +43,35 @@ export default function App() {
       <FAQ />
       <BottomCTA />
 
-      
+      <div className="container my-3">
+        <div className="alert alert-info mb-0" role="note">
+          Demo project: submissions are checked by frontend and backend rules. Data is kept in memory
+          and resets when the backend restarts. There are no user accounts or access controls yet.
+        </div>
+      </div>
+
+      {/* Customer */}
       <div id="customer">
-        {/* <PostTask /> */}
-        {/* <UpdateTask /> */}
-        {/* <CancelTask /> */}
-        {/* <MyTasksTable /> */}
+        <PostTask />
+        <UpdateTask />
+        <CancelTask />
+        <MyTasksTable />
       </div>
 
+      {/* Service provider */}
       <div id="provider">
-        {/* <AddService /> */}
-        {/* <EditService /> */}
-        {/* <RemoveService /> */}
-        {/* <MyServicesTable /> */}
+        <AddService />
+        <EditService />
+        <RemoveService />
+        <MyServicesTable />
       </div>
 
+      {/* Admin */}
       <div id="admin">
         <AddCategory />
-        {/* <EditProviderStatus /> */}
-        {/* <RemoveUser /> */}
-        {/* <UsersTable /> */}
+        <EditProviderStatus />
+        <RemoveUser />
+        <UsersTable />
       </div>
 
       <Footer />
