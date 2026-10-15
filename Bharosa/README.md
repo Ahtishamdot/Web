@@ -77,3 +77,13 @@ You can also run `npm test` from the `frontend/` folder after installing its dep
 - Backend: `zod@^3.24.2`.
 
 `npm install` generates up-to-date lockfiles (`package-lock.json`) for each folder; an outdated frontend lockfile from before Zod was intentionally removed. To install from a fresh clone, run `npm install` in both folders.
+
+## Explicit enum fields
+
+All fixed-choice form fields now use **explicit `z.enum([...])` Zod schemas**.
+See `frontend/src/validation/schemas.js` (and the matching `backend/src/schemas.js`).
+For example, `status: enumField('New status', z.enum(['Verified', 'Pending', 'Suspended']))`.
+`enumField` is only for dropdown metadata: `FormPage.jsx` uses its options to render
+`<select>`, and both sides use that exact Zod enum for validation. Free-text fields
+remain `z.string()`, numeric IDs and prices use `z.number()`, and checkboxes use
+`z.boolean()`. `e.num` is not a Zod API; the correct fixed-choice API is `z.enum`.

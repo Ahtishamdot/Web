@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { FORM_SCHEMAS, ZOD_SCHEMAS, validateForm } from '../src/validation/schemas.js'
 import { loginSchema } from '../src/auth/loginSchema.js'
+import { z } from 'zod'
 
 test('Zod schemas exist for all 9 stakeholder forms', () => {
   assert.equal(Object.keys(FORM_SCHEMAS).length, 9)
@@ -35,4 +36,19 @@ test('login role is a strict Zod enum', () => {
     assert.equal(loginSchema.safeParse({ role }).success, false)
   }
   assert.equal(loginSchema.safeParse({ role: 'admin', isSuperuser: true }).success, false)
+})
+
+
+test('every dropdown uses a native Zod enum schema', () => {
+  let count = 0
+  for (const [action, form] of Object.entries(FORM_SCHEMAS)) {
+    for (const [name, field] of Object.entries(form.fields)) {
+      if (field.type !== 'enum') continue
+      count++
+      assert.ok(field.schema instanceof z.ZodEnum, `${action}.${name}`)
+      assert.deepEqual(field.options, field.schema.options, `${action}.${name}`)
+      assert.equal(ZOD_SCHEMAS[action].shape[name], field.schema, `${action}.${name} reuses the enum`)
+    }
+  }
+  assert.equal(count, 10)
 })

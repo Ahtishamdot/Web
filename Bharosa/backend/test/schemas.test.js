@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { FORM_SCHEMAS, ZOD_SCHEMAS, validateForm } from '../src/schemas.js'
+import { z } from 'zod'
 
 const values = {
   string: 'A suitable description for testing',
@@ -68,4 +69,19 @@ test('numeric validation rejects unsafe and malformed values', () => {
     assert.equal(validateForm('cancelTask', {...valid, taskId: invalid}).valid, false, String(invalid))
   }
   assert.equal(validateForm('cancelTask', {...valid, taskId: '101'}).data.taskId, 101)
+})
+
+
+test('all dropdown fields use the declared z.enum schemas', () => {
+  let count = 0
+  for (const [action, form] of Object.entries(FORM_SCHEMAS)) {
+    for (const [name, field] of Object.entries(form.fields)) {
+      if (field.type !== 'enum') continue
+      count++
+      assert.ok(field.schema instanceof z.ZodEnum, `${action}.${name}`)
+      assert.deepEqual(field.options, field.schema.options)
+      assert.equal(ZOD_SCHEMAS[action].shape[name], field.schema)
+    }
+  }
+  assert.equal(count, 10)
 })

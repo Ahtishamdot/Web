@@ -1,15 +1,17 @@
 // Keep this file identical in frontend/src/validation and backend/src.
 // Zod is the source of truth for runtime types, constraints and error messages.
 import { z } from 'zod' 
-const categories = ['Maids & cleaners', 'Electricians', 'Plumbers', 'Tutors', 'Cooks', 'Drivers']
-const availability = ['Weekdays', 'Weekends', 'Every day']
-const reasonsTask = ['Found someone else', 'No longer needed', 'Posted by mistake', 'Other']
-const reasonsService = ['No longer offered', 'Wrong listing', 'Other']
-const reasonsUser = ['Fake profile', 'Abuse or complaint', 'User request', 'Other']
+// These fixed-value fields use real Zod enums, not plain strings or custom choice validation.
+const categoryEnum = z.enum(['Maids & cleaners', 'Electricians', 'Plumbers', 'Tutors', 'Cooks', 'Drivers'])
+const availabilityEnum = z.enum(['Weekdays', 'Weekends', 'Every day'])
+const taskReasonEnum = z.enum(['Found someone else', 'No longer needed', 'Posted by mistake', 'Other'])
+const serviceReasonEnum = z.enum(['No longer offered', 'Wrong listing', 'Other'])
+const userReasonEnum = z.enum(['Fake profile', 'Abuse or complaint', 'User request', 'Other'])
 
 const string = (label, min = 2, max = 500, other = {}) => ({ type: 'string', label, min, max, ...other })
 const integer = (label, max = 10000000, other = {}) => ({ type: 'integer', label, min: 1, max, ...other })
-const choice = (label, options) => ({ type: 'enum', label, options })
+// Keep field metadata so FormPage can still render a <select> for each Zod enum.
+const enumField = (label, schema) => ({ type: 'enum', label, options: schema.options, schema })
 const confirmation = (label) => ({ type: 'boolean', label, mustBeTrue: true })
 
 export const FORM_SCHEMAS = {
@@ -17,8 +19,8 @@ export const FORM_SCHEMAS = {
     role: 'customer', title: 'Post a task', description: 'Tell us what you need done.', button: 'Post task',
     fields: {
       title: string('Task title', 3, 100, { placeholder: 'Fix kitchen tap' }),
-      category: choice('Category', categories),
-      city: choice('City', ['Abbottabad', 'Islamabad', 'Rawalpindi', 'Lahore', 'Karachi', 'Peshawar']),
+      category: enumField('Category', categoryEnum),
+      city: enumField('City', z.enum(['Abbottabad', 'Islamabad', 'Rawalpindi', 'Lahore', 'Karachi', 'Peshawar'])),
       budget: integer('Budget (Rs)', 10000000, { placeholder: '1500' }),
       details: string('Details', 10, 1000, { control: 'textarea', placeholder: 'Describe the job' }),
     },
@@ -28,7 +30,7 @@ export const FORM_SCHEMAS = {
     fields: {
       taskId: integer('Task ID', 999999999, { placeholder: '101' }),
       budget: integer('New budget (Rs)', 10000000, { placeholder: '2000' }),
-      status: choice('Status', ['Open', 'Assigned', 'Completed']),
+      status: enumField('Status', z.enum(['Open', 'Assigned', 'Completed'])),
       details: string('Updated details', 10, 1000, { control: 'textarea', placeholder: 'What changed?' }),
     },
   },
@@ -36,7 +38,7 @@ export const FORM_SCHEMAS = {
     role: 'customer', title: 'Cancel task', description: 'Cancel a task you no longer need.', button: 'Cancel task', destructive: true,
     fields: {
       taskId: integer('Task ID', 999999999, { placeholder: '101' }),
-      reason: choice('Reason', reasonsTask),
+      reason: enumField('Reason', taskReasonEnum),
       confirm: confirmation('I confirm I want to cancel this task'),
     },
   },
@@ -44,9 +46,9 @@ export const FORM_SCHEMAS = {
     role: 'seller', title: 'Add service', description: 'List a new service on your profile.', button: 'Add service',
     fields: {
       name: string('Service name', 3, 100, { placeholder: 'Electrical wiring repair' }),
-      category: choice('Category', categories),
+      category: enumField('Category', categoryEnum),
       price: integer('Price (Rs)', 10000000, { placeholder: '2000' }),
-      availability: choice('Availability', availability),
+      availability: enumField('Availability', availabilityEnum),
       description: string('Description', 10, 1000, { control: 'textarea', placeholder: 'Short description of the service' }),
     },
   },
@@ -55,7 +57,7 @@ export const FORM_SCHEMAS = {
     fields: {
       serviceId: integer('Service ID', 999999999, { placeholder: '201' }),
       price: integer('New price (Rs)', 10000000, { placeholder: '2500' }),
-      availability: choice('Availability', availability),
+      availability: enumField('Availability', availabilityEnum),
       description: string('Updated description', 10, 1000, { control: 'textarea', placeholder: 'What changed?' }),
     },
   },
@@ -63,7 +65,7 @@ export const FORM_SCHEMAS = {
     role: 'seller', title: 'Remove service', description: 'Remove a service from your profile.', button: 'Remove service', destructive: true,
     fields: {
       serviceId: integer('Service ID', 999999999, { placeholder: '201' }),
-      reason: choice('Reason', reasonsService),
+      reason: enumField('Reason', serviceReasonEnum),
       confirm: confirmation('I confirm I want to remove this service'),
     },
   },
@@ -79,7 +81,7 @@ export const FORM_SCHEMAS = {
     role: 'admin', title: 'Edit provider status', description: 'Verify, suspend, or mark a provider as pending.', button: 'Update status',
     fields: {
       providerId: integer('Provider ID', 999999999, { placeholder: '2' }),
-      status: choice('New status', ['Verified', 'Pending', 'Suspended']),
+      status: enumField('New status', z.enum(['Verified', 'Pending', 'Suspended'])),
       notes: string('Notes', 5, 1000, { control: 'textarea', placeholder: 'Reason for the change' }),
     },
   },
@@ -87,7 +89,7 @@ export const FORM_SCHEMAS = {
     role: 'admin', title: 'Remove user', description: 'Remove a user account from the platform.', button: 'Remove user', destructive: true,
     fields: {
       userId: integer('User ID', 999999999, { placeholder: '3' }),
-      reason: choice('Reason', reasonsUser),
+      reason: enumField('Reason', userReasonEnum),
       confirm: confirmation('I confirm I want to remove this user'),
     },
   },
@@ -114,10 +116,8 @@ export function fieldToZod(field) {
     )
   }
   if (field.type === 'enum') {
-    return z.enum(field.options, {
-      required_error: `Choose a valid ${field.label.toLowerCase()}.`,
-      invalid_type_error: `Choose a valid ${field.label.toLowerCase()}.`,
-    })
+    // Use the exact enum declared for this form field; never rebuild it as z.string().
+    return field.schema
   }
   if (field.type === 'boolean') {
     const rule = z.boolean({ required_error: 'Please confirm before continuing.', invalid_type_error: 'Please confirm before continuing.' })
