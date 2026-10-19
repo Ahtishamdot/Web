@@ -44,13 +44,13 @@ The original URLs, homepage, Bootstrap style, and existing sample tables are pre
 
 ## Form validation
 
-Every form uses **Zod (`zod`)** + **React Hook Form (`react-hook-form`)** + **`@hookform/resolvers/zod`**. The frontend `frontend/src/validation/schemas.js` and backend `backend/src/schemas.js` contain identical Zod schemas; backend tests check they remain in sync. The login role selector also uses its own Zod schema in `frontend/src/auth/loginSchema.js`.
+Every form uses **Zod (`zod`)** + **React Hook Form (`react-hook-form`)** with a small custom resolver (no Zod object schema). The frontend `frontend/src/validation/schemas.js` and backend `backend/src/schemas.js` contain identical individual Zod field validators and form definitions. The login role selector also uses its own `z.enum()` validator in `frontend/src/auth/loginSchema.js`.
 
 - `z.string().trim().min().max()` for names, descriptions, and notes.
 - `z.number().int().safe().min().max()` for IDs, budgets and prices, with strict digit-string conversion for browser inputs.
 - `z.enum(...)` for categories, cities, statuses, reasons and availability.
 - `z.boolean().refine(...)` for mandatory confirmation checkboxes.
-- `z.object(...).strict()` rejects unknown fields.
+- A plain JavaScript `validateForm()` function rejects unknown fields and validates each field using its own Zod rule; **no `z.object()` is used**.
 - Zod's `safeParse` returns typed, trimmed data. Invalid fields display messages on blur/submission; the API validates independently and returns per-field errors.
 
 Install npm dependencies in **both** `frontend/` and `backend/` before running. A valid submission is acknowledged, but is *not saved*.
@@ -73,7 +73,7 @@ You can also run `npm test` from the `frontend/` folder after installing its dep
 
 ## Dependencies
 
-- Frontend: `zod@^3.24.2`, `react-hook-form@^7.54.2`, `@hookform/resolvers@^3.10.0` plus the original React/Vite/Bootstrap libraries.
+- Frontend: `zod@^3.24.2`, `react-hook-form@^7.54.2` plus the original React/Vite/Bootstrap libraries (no `@hookform/resolvers` dependency needed).
 - Backend: `zod@^3.24.2`.
 
 `npm install` generates up-to-date lockfiles (`package-lock.json`) for each folder; an outdated frontend lockfile from before Zod was intentionally removed. To install from a fresh clone, run `npm install` in both folders.
@@ -87,3 +87,15 @@ For example, `status: enumField('New status', z.enum(['Verified', 'Pending', 'Su
 `<select>`, and both sides use that exact Zod enum for validation. Free-text fields
 remain `z.string()`, numeric IDs and prices use `z.number()`, and checkboxes use
 `z.boolean()`. `e.num` is not a Zod API; the correct fixed-choice API is `z.enum`.
+
+## No `z.object()` validation structure
+
+The latest version does **not** use `z.object()` anywhere. Form definitions remain
+plain JavaScript configuration objects. `FIELD_SCHEMAS` maps each field name to
+its own Zod rule (`z.string`, `z.number`, `z.enum`, `z.boolean`), and
+`validateForm(action, payload)` handles required fields, unexpected keys,
+conversion to typed data, and error messages.
+
+`formResolver(action)` adapts the same validation result for React Hook Form.
+The login popup uses `loginRoleSchema = z.enum(...)` and `loginResolver`.
+The backend uses `validateForm()` for every API submission.

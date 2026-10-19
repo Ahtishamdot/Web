@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { FORM_SCHEMAS, ZOD_SCHEMAS } from '../validation/schemas.js'
+import { FORM_SCHEMAS, formResolver } from '../validation/schemas.js'
 import { ROLE_LABELS } from '../auth/roles.js'
 
 function initialValues(fields) {
@@ -18,7 +17,7 @@ export default function FormPage({ action }) {
     register, handleSubmit, reset, setError,
     formState: { errors, isSubmitting },
   } = useForm({
-    resolver: zodResolver(ZOD_SCHEMAS[action]),
+    resolver: formResolver(action),
     defaultValues: initialValues(form.fields),
     mode: 'onBlur',
     reValidateMode: 'onChange',

@@ -1,6 +1,7 @@
 // Keep this file identical in frontend/src/validation and backend/src.
-// Zod is the source of truth for runtime types, constraints and error messages.
-import { z } from 'zod' 
+// Each field has a Zod validator. Form structures are checked by plain functions,
+// using only field-level Zod rules and plain functions.
+import { z } from 'zod'
 // These fixed-value fields use real Zod enums, not plain strings or custom choice validation.
 const categoryEnum = z.enum(['Maids & cleaners', 'Electricians', 'Plumbers', 'Tutors', 'Cooks', 'Drivers'])
 const availabilityEnum = z.enum(['Weekdays', 'Weekends', 'Every day'])
@@ -96,8 +97,8 @@ export const FORM_SCHEMAS = {
 }
 
 
-// Strict, reusable Zod schemas. Numeric browser fields are converted only from
-// non-empty digit strings; the validated values are real numbers in JSON.
+// Individual, reusable Zod field validators:
+// the form itself is validated by the simple validateForm() function below.
 export function fieldToZod(field) {
   if (field.type === 'string') {
     return z.string({ required_error: `${field.label} is required.`, invalid_type_error: `${field.label} must be text.` })
@@ -115,10 +116,7 @@ export function fieldToZod(field) {
         .max(field.max, `${field.label} must be at most ${field.max}.`),
     )
   }
-  if (field.type === 'enum') {
-    // Use the exact enum declared for this form field; never rebuild it as z.string().
-    return field.schema
-  }
+  if (field.type === 'enum') return field.schema
   if (field.type === 'boolean') {
     const rule = z.boolean({ required_error: 'Please confirm before continuing.', invalid_type_error: 'Please confirm before continuing.' })
     return field.mustBeTrue ? rule.refine((checked) => checked, 'Please confirm before continuing.') : rule
@@ -126,33 +124,48 @@ export function fieldToZod(field) {
   throw new Error(`Unknown field type: ${field.type}`)
 }
 
-export const ZOD_SCHEMAS = Object.fromEntries(
+// Keyed field validators, not Zod object schemas.
+export const FIELD_SCHEMAS = Object.fromEntries(
   Object.entries(FORM_SCHEMAS).map(([action, form]) => [
     action,
-    z.object(Object.fromEntries(
-      Object.entries(form.fields).map(([name, field]) => [name, fieldToZod(field)]),
-    )).strict(),
+    Object.fromEntries(Object.entries(form.fields).map(([name, field]) => [name, fieldToZod(field)])),
   ]),
 )
 
-// Convert Zod issues to field-specific messages for the API and UI.
-export function getFieldErrors(error) {
-  const errors = {}
-  for (const issue of error.issues) {
-    if (issue.code === 'unrecognized_keys') {
-      for (const key of issue.keys) errors[key] = 'Unexpected field.'
-      continue
-    }
-    const name = issue.path[0] ?? 'form'
-    if (!errors[name]) errors[name] = issue.message
-  }
-  return errors
+// Plain JavaScript structure check; reject extra keys just like the old strict schema.
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
 export function validateForm(action, payload) {
-  const schema = ZOD_SCHEMAS[action]
-  if (!schema) return { valid: false, data: null, errors: { form: 'Unknown form.' } }
-  const result = schema.safeParse(payload)
-  if (!result.success) return { valid: false, data: null, errors: getFieldErrors(result.error) }
-  return { valid: true, errors: {}, data: result.data }
+  const fields = FIELD_SCHEMAS[action]
+  if (!fields) return { valid: false, data: null, errors: { form: 'Unknown form.' } }
+  if (!isRecord(payload)) return { valid: false, data: null, errors: { form: 'Form data must be an object.' } }
+
+  const errors = {}
+  const data = {}
+  for (const name of Object.keys(payload)) {
+    if (!Object.hasOwn(fields, name)) errors[name] = 'Unexpected field.'
+  }
+  for (const [name, schema] of Object.entries(fields)) {
+    const result = schema.safeParse(payload[name])
+    if (!result.success) errors[name] = result.error.issues[0]?.message || 'Invalid value.'
+    else data[name] = result.data
+  }
+  if (Object.keys(errors).length) return { valid: false, data: null, errors }
+  return { valid: true, errors: {}, data }
+}
+
+// React Hook Form supports simple custom resolvers.
+// This uses the same field validators as the backend.
+export function formResolver(action) {
+  return async (values) => {
+    const result = validateForm(action, values)
+    if (result.valid) return { values: result.data, errors: {} }
+    const errors = {}
+    for (const [name, message] of Object.entries(result.errors)) {
+      errors[name] = { type: 'validate', message }
+    }
+    return { values: {}, errors }
+  }
 }

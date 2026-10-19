@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { FORM_SCHEMAS, ZOD_SCHEMAS, validateForm } from '../src/schemas.js'
+import { FORM_SCHEMAS, FIELD_SCHEMAS, validateForm } from '../src/schemas.js'
 import { z } from 'zod'
 
 const values = {
@@ -41,13 +41,13 @@ test('integer values from browser input convert only from digit strings', () => 
   }
 })
 
-test('Zod schemas generate expected typed outputs for all nine forms', () => {
-  assert.equal(Object.keys(ZOD_SCHEMAS).length, 9)
-  const validation = ZOD_SCHEMAS.addService.safeParse({
+test('Individual Zod field validators produce typed values for all nine forms', () => {
+  assert.equal(Object.keys(FIELD_SCHEMAS).length, 9)
+  const validation = validateForm('addService', {
     name: '  Electrical repair  ', category: 'Electricians', price: '2500',
     availability: 'Weekdays', description: '  Experienced electrician available.  ',
   })
-  assert.equal(validation.success, true)
+  assert.equal(validation.valid, true)
   assert.equal(validation.data.price, 2500)
   assert.equal(typeof validation.data.price, 'number')
   assert.equal(validation.data.name, 'Electrical repair')
@@ -55,8 +55,7 @@ test('Zod schemas generate expected typed outputs for all nine forms', () => {
 })
 
 test('Zod errors use field paths, enforce strict shapes and booleans', () => {
-  const result = ZOD_SCHEMAS.removeUser.safeParse({userId: '', reason: 'Other', confirm: 'true', isAdmin: true})
-  assert.equal(result.success, false)
+  assert.equal(validateForm('removeUser', {userId: '', reason: 'Other', confirm: 'true', isAdmin: true}).valid, false)
   const errors = validateForm('removeUser', {userId: '', reason: 'Other', confirm: 'true', isAdmin: true}).errors
   assert.ok(errors.userId)
   assert.ok(errors.confirm)
@@ -80,7 +79,7 @@ test('all dropdown fields use the declared z.enum schemas', () => {
       count++
       assert.ok(field.schema instanceof z.ZodEnum, `${action}.${name}`)
       assert.deepEqual(field.options, field.schema.options)
-      assert.equal(ZOD_SCHEMAS[action].shape[name], field.schema)
+      assert.equal(FIELD_SCHEMAS[action][name], field.schema)
     }
   }
   assert.equal(count, 10)

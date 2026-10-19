@@ -1,10 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useAuth } from './AuthContext.jsx'
 import { ROLE_LABELS } from './roles.js'
-import { loginSchema } from './loginSchema.js'
+import { loginResolver } from './loginSchema.js'
 
 const summaries = {
   customer: 'Post, update, and manage your tasks.',
@@ -18,7 +17,7 @@ export default function LoginModal() {
   const modalRef = useRef(null)
   const navigate = useNavigate()
   const { register, watch, handleSubmit, formState: { errors } } = useForm({
-    resolver: zodResolver(loginSchema),
+    resolver: loginResolver,
     defaultValues: { role: 'customer' },
   })
   const selection = watch('role')
