@@ -1,56 +1,53 @@
-import http from 'node:http'
-import { FORM_SCHEMAS, validateForm } from './schemas.js'
+import 'dotenv/config';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import mongoose from 'mongoose';
+import cors from 'cors';
+import productRoutes from '../Routes/productRoutes.js';
+import { seedDemoData } from '../models/models.js';
+import { ACCOUNTS, createSession, endSession, requireRole } from './session.js';
 
-const PORT = Number(process.env.PORT || 4000)
-const MAX_BODY_BYTES = 16 * 1024
+export const app = express();
+app.use(cors());
+app.use(express.json({ limit: '64kb' }));
 
-function sendJson(res, status, body) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' })
-  res.end(JSON.stringify(body))
+app.get('/api/health', (_req, res) => res.json({ ok: true, database: mongoose.connection.readyState === 1 }));
+
+app.post('/api/login', (req, res) => {
+  const { email, password, role } = req.body || {};
+  const account = ACCOUNTS.find(u => u.email === String(email || '').toLowerCase().trim() && u.password === password && u.role === role);
+  if (!account) return res.status(401).json({ message: 'Wrong email, password, or role.' });
+  console.log(`[LOGIN] ${role}: ${account.email}`);
+  res.json({ message: 'Logged in.', ...createSession(account) });
+});
+app.post('/api/logout', requireRole('customer', 'seller', 'admin'), (req, res) => {
+  endSession(req);
+  res.json({ message: 'Logged out.' });
+});
+
+// Same Controller + Routes approach as your teacher's Express example.
+app.use('/api', productRoutes);
+app.use((_req, res) => res.status(404).json({ message: 'Endpoint not found.' }));
+app.use((err, _req, res, _next) => {
+  console.error('[API ERROR]', err.message);
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ message: 'Invalid JSON.' });
+  if (err.code === 11000) return res.status(409).json({ message: 'Record with this name or ID already exists.' });
+  if (err.name === 'ValidationError') return res.status(400).json({ message: 'Invalid record data.' });
+  res.status(500).json({ message: 'Server could not complete the request.' });
+});
+
+export async function start() {
+  if (!process.env.MONGO_URI || process.env.MONGO_URI.includes('YOUR_CLUSTER')) {
+    throw new Error('Set a valid MONGO_URI in backend/.env first.');
+  }
+  await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 10000 });
+  await seedDemoData();
+  const port = Number(process.env.PORT || 4000);
+  return app.listen(port, () => console.log(`Bharosa backend and MongoDB running on http://localhost:${port}`));
 }
 
-export function createServer() {
-  // This demo endpoint validates requests; it does NOT authenticate or persist data.
-  return http.createServer(async (req, res) => {
-    const path = new URL(req.url, 'http://localhost').pathname
-    if (req.method === 'GET' && path === '/api/health') {
-      return sendJson(res, 200, { ok: true, service: 'Bharosa demo API' })
-    }
-    const match = /^\/api\/actions\/([a-zA-Z]+)$/.exec(path)
-    if (!match) return sendJson(res, 404, { message: 'Endpoint not found.' })
-    if (req.method !== 'POST') return sendJson(res, 405, { message: 'Method not allowed.' })
-    const action = match[1]
-    if (!Object.hasOwn(FORM_SCHEMAS, action)) return sendJson(res, 404, { message: 'Unknown form.' })
-    if (!req.headers['content-type']?.toLowerCase().startsWith('application/json')) {
-      return sendJson(res, 415, { message: 'Send JSON with Content-Type: application/json.' })
-    }
-
-    let body = ''
-    try {
-      for await (const chunk of req) {
-        body += chunk.toString('utf8')
-        if (Buffer.byteLength(body, 'utf8') > MAX_BODY_BYTES) return sendJson(res, 413, { message: 'Form submission is too large.' })
-      }
-    } catch {
-      if (!res.headersSent) sendJson(res, 400, { message: 'Unable to read request.' })
-      return
-    }
-
-    let data
-    try { data = JSON.parse(body) }
-    catch { return sendJson(res, 400, { message: 'Invalid JSON.' }) }
-    const validation = validateForm(action, data)
-    if (!validation.valid) return sendJson(res, 400, { message: 'Please correct the highlighted fields.', errors: validation.errors })
-
-    return sendJson(res, 200, {
-      ok: true,
-      action,
-      role: FORM_SCHEMAS[action].role,
-      message: `${FORM_SCHEMAS[action].title}: demo submission accepted (not saved).`,
-    })
-  })
-}
-
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1].replaceAll('\\', '/')}`).href) {
-  createServer().listen(PORT, () => console.log(`Bharosa demo API listening at http://localhost:${PORT}`))
+// Running this file directly starts the API; importing it in tests does not.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  start().catch(err => { console.error('Startup failed:', err.message); process.exitCode = 1; });
 }

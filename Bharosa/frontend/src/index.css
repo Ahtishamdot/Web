@@ -1,0 +1,4 @@
+.form-card { max-width: 560px; }
+
+/* Keep in-page links (/#faq etc.) from hiding under the sticky header */
+html { scroll-padding-top: 80px; }

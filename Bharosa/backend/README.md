@@ -1,0 +1,1 @@
+Backend overview: see the parent `README.md`. Use `backend/.env.example` as a template for `backend/.env`; never commit credentials. `npm start` runs the Express API, and `npm test` checks pure request validation.
